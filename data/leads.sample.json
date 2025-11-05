@@ -1,0 +1,41 @@
+[
+  {
+    "id": "sample-1",
+    "name": "Sample Business 1",
+    "address": "123 Main St, New York, NY 10001",
+    "phone": "(555) 123-4567",
+    "website": "None",
+    "rating": 3.2,
+    "totalReviews": 8,
+    "types": ["restaurant", "food"],
+    "leadScore": 80,
+    "leadReasons": ["No website", "Few online reviews"],
+    "fetchedAt": "2024-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "sample-2",
+    "name": "Sample Business 2",
+    "address": "456 Park Ave, New York, NY 10002",
+    "phone": "(555) 234-5678",
+    "website": "None",
+    "rating": 2.8,
+    "totalReviews": 5,
+    "types": ["cafe", "food"],
+    "leadScore": 100,
+    "leadReasons": ["No website", "Low rating (needs reputation management)", "Few online reviews"],
+    "fetchedAt": "2024-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "sample-3",
+    "name": "Sample Business 3",
+    "address": "789 Broadway, New York, NY 10003",
+    "phone": "(555) 345-6789",
+    "website": "https://example.com",
+    "rating": 4.5,
+    "totalReviews": 45,
+    "types": ["gym", "health"],
+    "leadScore": 0,
+    "leadReasons": [],
+    "fetchedAt": "2024-01-01T00:00:00.000Z"
+  }
+]

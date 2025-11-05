@@ -1,6 +1,6 @@
 /**
  * Lead Fetching Script
- * This script uses Google Places API to find businesses that might need digital presence
+ * This script uses Google Places API (NEW) to find businesses that might need digital presence
  */
 
 const axios = require('axios');
@@ -20,6 +20,24 @@ const dataDir = path.join(__dirname, '..', 'data');
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
+
+// Map old business types to new API types
+const TYPE_MAPPING = {
+  'restaurant': 'restaurant',
+  'cafe': 'cafe',
+  'gym': 'gym',
+  'beauty_salon': 'beauty_salon',
+  'hair_care': 'hair_salon',
+  'dentist': 'dentist',
+  'doctor': 'doctor',
+  'lawyer': 'lawyer',
+  'real_estate_agency': 'real_estate_agency',
+  'store': 'store',
+  'lodging': 'lodging',
+  'bar': 'bar',
+  'night_club': 'night_club',
+  'spa': 'spa'
+};
 
 /**
  * Get coordinates for a location
@@ -48,44 +66,47 @@ async function getCoordinates(location) {
 }
 
 /**
- * Search for businesses near a location
+ * Search for businesses near a location using NEW Places API
  */
 async function searchBusinesses(lat, lng, type) {
   try {
     console.log(`🔍 Searching for ${type} businesses...`);
-    const response = await axios.get('https://maps.googleapis.com/maps/api/place/nearbysearch/json', {
-      params: {
-        location: `${lat},${lng}`,
-        radius: SEARCH_RADIUS,
-        type: type,
-        key: API_KEY
-      }
-    });
 
-    return response.data.results || [];
+    // Map to new API type
+    const includedType = TYPE_MAPPING[type] || type;
+
+    const response = await axios.post(
+      'https://places.googleapis.com/v1/places:searchNearby',
+      {
+        includedTypes: [includedType],
+        maxResultCount: 20,
+        locationRestriction: {
+          circle: {
+            center: {
+              latitude: lat,
+              longitude: lng
+            },
+            radius: parseFloat(SEARCH_RADIUS)
+          }
+        }
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': API_KEY,
+          'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.rating,places.userRatingCount,places.types'
+        }
+      }
+    );
+
+    console.log(`   ✅ Found ${response.data.places?.length || 0} ${type} businesses`);
+    return response.data.places || [];
   } catch (error) {
     console.error(`❌ Error searching for ${type}:`, error.message);
+    if (error.response?.data) {
+      console.error(`   Details:`, error.response.data);
+    }
     return [];
-  }
-}
-
-/**
- * Get detailed information about a place
- */
-async function getPlaceDetails(placeId) {
-  try {
-    const response = await axios.get('https://maps.googleapis.com/maps/api/place/details/json', {
-      params: {
-        place_id: placeId,
-        fields: 'name,formatted_address,formatted_phone_number,website,rating,user_ratings_total,opening_hours,types',
-        key: API_KEY
-      }
-    });
-
-    return response.data.result;
-  } catch (error) {
-    console.error(`❌ Error getting details for ${placeId}:`, error.message);
-    return null;
   }
 }
 
@@ -98,7 +119,7 @@ function calculateLeadScore(business) {
   let reasons = [];
 
   // No website is a big indicator
-  if (!business.website) {
+  if (!business.websiteUri) {
     score += 50;
     reasons.push('No website');
   }
@@ -110,7 +131,7 @@ function calculateLeadScore(business) {
   }
 
   // Few reviews means low online presence
-  if (!business.user_ratings_total || business.user_ratings_total < 10) {
+  if (!business.userRatingCount || business.userRatingCount < 10) {
     score += 30;
     reasons.push('Few online reviews');
   }
@@ -148,42 +169,37 @@ async function fetchLeads() {
 
     console.log(`\n📊 Found ${allBusinesses.length} total businesses`);
 
-    // Remove duplicates based on place_id
+    // Remove duplicates based on id
     const uniqueBusinesses = Array.from(
-      new Map(allBusinesses.map(b => [b.place_id, b])).values()
+      new Map(allBusinesses.map(b => [b.id, b])).values()
     );
 
     console.log(`📊 ${uniqueBusinesses.length} unique businesses after removing duplicates\n`);
 
-    // Get detailed information and calculate lead scores
+    // Calculate lead scores for all businesses
     const leads = [];
     console.log('📝 Analyzing businesses...\n');
 
     for (let i = 0; i < uniqueBusinesses.length; i++) {
       const business = uniqueBusinesses[i];
-      console.log(`[${i + 1}/${uniqueBusinesses.length}] ${business.name}`);
+      const displayName = business.displayName?.text || 'Unknown Business';
+      console.log(`[${i + 1}/${uniqueBusinesses.length}] ${displayName}`);
 
-      const details = await getPlaceDetails(business.place_id);
-      if (details) {
-        const { score, reasons } = calculateLeadScore(details);
+      const { score, reasons } = calculateLeadScore(business);
 
-        leads.push({
-          id: business.place_id,
-          name: details.name,
-          address: details.formatted_address,
-          phone: details.formatted_phone_number || 'N/A',
-          website: details.website || 'None',
-          rating: details.rating || 'N/A',
-          totalReviews: details.user_ratings_total || 0,
-          types: details.types || [],
-          leadScore: score,
-          leadReasons: reasons,
-          fetchedAt: new Date().toISOString()
-        });
-      }
-
-      // Add delay to avoid rate limits
-      await new Promise(resolve => setTimeout(resolve, 500));
+      leads.push({
+        id: business.id,
+        name: displayName,
+        address: business.formattedAddress || 'N/A',
+        phone: business.nationalPhoneNumber || 'N/A',
+        website: business.websiteUri || 'None',
+        rating: business.rating || 'N/A',
+        totalReviews: business.userRatingCount || 0,
+        types: business.types || [],
+        leadScore: score,
+        leadReasons: reasons,
+        fetchedAt: new Date().toISOString()
+      });
     }
 
     // Sort by lead score (highest first)
@@ -201,6 +217,7 @@ async function fetchLeads() {
     topLeads.slice(0, 10).forEach((lead, i) => {
       console.log(`\n${i + 1}. ${lead.name} (Score: ${lead.leadScore})`);
       console.log(`   ${lead.address}`);
+      console.log(`   Phone: ${lead.phone}`);
       console.log(`   Reasons: ${lead.leadReasons.join(', ')}`);
     });
 
@@ -211,6 +228,9 @@ async function fetchLeads() {
 
   } catch (error) {
     console.error('\n❌ ERROR:', error.message);
+    if (error.response?.data) {
+      console.error('API Response:', JSON.stringify(error.response.data, null, 2));
+    }
     process.exit(1);
   }
 }

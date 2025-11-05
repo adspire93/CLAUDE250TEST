@@ -1,6 +1,6 @@
 # 🎯 Lead Management Dashboard
 
-A simple dashboard that uses Google Places API to find businesses in your area that need digital services (website, online presence, reputation management).
+A simple dashboard that uses Google Places API (New) to find businesses in your area that need digital services (website, online presence, reputation management).
 
 Perfect for digital marketing agencies, web developers, and anyone looking to find potential clients!
 
@@ -11,6 +11,7 @@ Perfect for digital marketing agencies, web developers, and anyone looking to fi
 - 📊 **Beautiful Dashboard**: Clean, modern interface to view and filter leads
 - 🚀 **Easy Deployment**: Deploy to Vercel with one click
 - 💰 **Export Ready**: All data stored in JSON format for easy export
+- ⚡ **Uses Latest API**: Now uses Google Places API (New) for better results
 
 ## 🚀 Quick Start
 
@@ -18,11 +19,12 @@ Perfect for digital marketing agencies, web developers, and anyone looking to fi
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/)
 2. Create a new project (or select an existing one)
-3. Enable these APIs:
-   - Google Places API
+3. **Enable these APIs** (IMPORTANT - Enable the NEW versions):
+   - **Places API (New)** - Look for the one labeled "(New)"
    - Google Maps Geocoding API
-4. Go to "Credentials" and create an API key
-5. Copy your API key
+4. **Enable billing** (required by Google, but you get $200 free credit monthly)
+5. Go to "Credentials" and create an API key
+6. Copy your API key
 
 ### Step 2: Set Up the Project
 
